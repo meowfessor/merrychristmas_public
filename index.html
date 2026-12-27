@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>별찍기 크리스마스 트리</title>
+<meta name="description" content="화면을 톡톡 눌러보세요. 별이 눈처럼 내리는 트리예요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="별찍기 크리스마스 트리">
+<meta property="og:title" content="별찍기 크리스마스 트리">
+<meta property="og:description" content="화면을 톡톡 눌러보세요. 별이 눈처럼 내리는 트리예요.">
+<meta property="og:url" content="https://meowfessor.github.io/merrychristmas_public/">
+<meta property="og:image" content="https://meowfessor.github.io/merrychristmas_public/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23030806'/%3E%3Cpath d='M16 3l6 8h-3l5 7h-3l6 8H5l6-8H8l5-7h-3z' fill='%2335c766'/%3E%3Cpath d='M14 26h4v4h-4z' fill='%23b0713a'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#030806;color:#e9f5ec;font:16px/1.5 "Nanum Gothic Coding","D2Coding",Menlo,Consolas,monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+canvas:focus-visible{box-shadow:inset 0 0 0 2px #ffd34d}
+h1{position:fixed;left:18px;top:16px;margin:0;font-size:18px;line-height:44px;pointer-events:none}
+nav{position:fixed;right:12px;top:16px;display:flex;gap:4px}
+button{font:inherit;font-size:15px;color:#e9f5ec;background:#030806;border:1px solid #3b5a48;border-radius:4px;height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#ffd34d}button:focus-visible{outline:2px solid #ffd34d;outline-offset:2px}
+#panel{position:fixed;left:0;right:0;bottom:14px;width:max-content;max-width:100%;margin:auto;padding:0 14px;pointer-events:none}
+pre{margin:0;font:inherit;font-size:13px;line-height:19px;color:#8fb39c}
+pre span{display:block}pre .on{color:#ffe27a}
+#say{margin:0 0 8px;font-size:16px;min-height:24px;color:#fff}
+#say i{display:inline-block;width:9px;height:17px;background:#fff;vertical-align:-3px;margin-left:4px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+@media(min-width:900px){#panel{left:28px;right:auto;margin:0;padding:0;bottom:auto;top:50%;transform:translateY(-50%)}pre{font-size:15px;line-height:24px}#say{margin-bottom:18px;font-size:18px}}
+@media(prefers-reduced-motion:reduce){#say i{animation:none}}
+</style></head><body>
+<canvas id="c" tabindex="0" role="img" aria-label="별로 그린 크리스마스 트리. 누르거나 스페이스 키를 치면 별이 터집니다."></canvas>
+<h1>별찍기 트리</h1>
+<nav><button id="redraw">다시 찍기</button></nav>
+<div id="panel"><p id="say"><span id="msg">화면을 톡톡 눌러보세요</span><i></i></p>
+<pre id="code"><span>n = 5</span><span>for 층 in range(1, n + 1):</span><span>    for i in range(층, 층 * 2 + 4):</span><span>        print(("*" * (2 * i - 1)).center(25))</span><span>for _ in range(3):</span><span>    print("#####".center(25))</span></pre></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2,R=(a=1,z=0)=>z+Math.random()*(a-z);
+const lines=[...$('code').children];
+
+// ---------- 별 모양을 색깔별로 미리 그려 둔다 ----------
+const COL={g1:'#1f9d4d',g2:'#35c766',g3:'#0f7038',gold:'#ffd34d',red:'#ff3b4e',blue:'#4db8ff',pink:'#ff7ac8',white:'#ffffff',ice:'#bfe6ff',wood:'#b0713a'};
+const PARTY=['gold','red','blue','pink','white','g2'];
+const sprite=(c,kind)=>{const s=document.createElement('canvas');s.width=s.height=96;const x=s.getContext('2d');x.translate(48,48);
+  const h=x.createRadialGradient(0,0,0,0,0,46);h.addColorStop(0,c+'66');h.addColorStop(.4,c+'22');h.addColorStop(1,c+'00');x.fillStyle=h;x.fillRect(-48,-48,96,96);
+  x.strokeStyle=x.fillStyle=c;x.lineCap='round';x.lineWidth=5.5;
+  if(kind==='*')for(let k=0;k<3;k++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,-17);x.lineTo(0,17);x.stroke()}
+  if(kind==='#'){x.lineWidth=5;for(const d of[-7,7]){x.beginPath();x.moveTo(d+3,-17);x.lineTo(d-3,17);x.moveTo(-17,d);x.lineTo(17,d);x.stroke()}}
+  if(kind==='o'){x.beginPath();x.arc(0,0,17,0,TAU);x.fill();x.fillStyle='#ffffffcc';x.beginPath();x.arc(-6,-6,4.5,0,TAU);x.fill()}
+  return s};
+const SP={};for(const k in COL)for(const q of['*','#','o'])SP[k+q]=sprite(COL[k],q);
+const put=(s,x,y,size,a=1)=>{if(a<=0)return;g.globalAlpha=a>1?1:a;const w=size*2.6;g.drawImage(SP[s],x-w/2,y-w/2,w,w)};
+
+// ---------- 화면의 파이썬 코드와 똑같은 반복문 ----------
+// 줄마다 별이 가운데서 몇 칸까지 찍히는지(half)를 적어 두고, 내리는 별은 이 모양 안에서만 보인다
+const stars=[],half=[],low=[];let rows=0;
+const hash=(a,b)=>Math.abs(Math.sin(a*127.1+b*311.7)*43758.5)%1;
+const add=o=>stars.push({x:0,y:0,vx:0,vy:0,heat:0,hot:'gold',...o});
+for(let f=1;f<=5;f++)for(let i=f;i<f*2+4;i++){
+  half.push(i-1);low.push(i===f*2+3);
+  for(let k=0;k<2*i-1;k++){const h=hash(rows,k);if(rows>2&&h>.945)add({fix:1,row:rows,q:k-(i-1),h,orn:PARTY[Math.floor(h*1e4)%4]})}
+  rows++}
+const SPAN=rows+1,inside=(n,q)=>n>=0&&n<half.length&&Math.abs(q)<=half[n]?1:0;
+for(let q=-12;q<=12;q++){const n=Math.round(SPAN*1.12),v=2+hash(q,3)*1.1,o=hash(q,9);
+  for(let k=0;k<n;k++){const h=hash(k,q+40);add({q,h,v,f:(k+o+(h-.5)*.5)/n*SPAN,row:0,base:h<.45?'g1':h<.85?'g2':'g3'})}}
+for(let r=0;r<3;r++,rows++)for(let q=-2;q<=2;q++)add({fix:1,row:rows,q,h:.5,trunk:1});
+
+let W,H,dpr,cx,top,dx,dy,ground,snow=[],heap=[],parts=[],pens=[],hats=[],walker=null,colW=11,t=0,born=0,wind=0;
+// 별 하나가 지금 있어야 할 자리. 바닥까지 내려오면 꼭대기로 돌아간다
+const home=s=>{
+  if(!s.fix){const r=((s.f+(calm?0:t*s.v))%SPAN+SPAN)%SPAN-1;if(r<s.row-SPAN/2)s.y-=SPAN*dy;s.row=r}
+  s.hx=cx+(s.q+(s.fix||calm?0:Math.sin(t*1.1+s.h*TAU)*.2))*dx;s.hy=top+s.row*dy};
+function size(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  for(const c of[cv,bg]){c.width=W*dpr;c.height=H*dpr}
+  const wide=W>=900,pan=$('panel').offsetHeight;
+  ground=wide?H-46:H-pan-52;cx=wide?Math.max(W/2,W*.6):W/2;top=Math.min(88,H*.12);
+  dy=(ground-top)/(rows-.4);dx=Math.min(dy*1.12,(Math.min(W,1200)-34)/25);
+  stars.forEach(s=>{home(s);if(!s.x){s.x=s.hx;s.y=s.hy}});
+  const n=Math.ceil(W/colW)+1;heap=Array.from({length:n},(_,i)=>1.6+Math.sin(i*.13)*.9+Math.sin(i*.31+2)*.5);
+  snow=Array.from({length:Math.min(230,W*H/3600)},()=>({x:R(W),y:R(H),z:R(1,.25),p:R(TAU)}));
+  paint()}
+
+// 밤하늘과 먼 숲: 한 번만 그린다
+function paint(){
+  b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle='#030806';b.fillRect(0,0,W,H);
+  const glow=(x,y,r,c)=>{const q=b.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'#03080600');b.fillStyle=q;b.fillRect(0,0,W,H)};
+  glow(cx,top+(ground-top)*.6,(ground-top)*.75,'#0d5a3066');
+  b.textAlign='center';b.textBaseline='alphabetic';
+  for(let i=0;i<W*H/6500;i++){b.fillStyle='#cfe8ff';b.globalAlpha=R(.55,.12);b.font=`${R(15,8)}px monospace`;b.fillText(R()<.7?'.':'+',R(W),R(ground*.8))}
+  b.globalAlpha=1;
+  for(const [n,s,c,step] of[[8,6,'#0b2b1f',62],[11,8,'#0f3b29',118]])for(let x=R(step);x<W+step;x+=step*R(1.25,.8)){
+    const m=n+Math.floor(R(4));b.fillStyle=c;b.font=`700 ${s*2}px monospace`;
+    for(let i=1;i<=m;i++)for(let k=0;k<2*i-1;k++)b.fillText('*',x+(k-i+1)*s*.8,ground+8-(m-i)*s*1.35)}
+}
+
+// ---------- 터치 이펙트 ----------
+const spark=(x,y,a,v,c,life,s=9)=>{if(parts.length<1300)parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,life,max:life,s:R(s*1.2,s*.7)})};
+// 하얀색과 연한 하늘색 눈가루가 작게 퍼진다
+const soft=()=>R()<.5?'white':'ice';
+function tap(x,y){
+  if(!calm)for(let i=0;i<22;i++)spark(x,y,i/22*TAU+R(.2,-.2),R(150,50),soft(),R(1.1,.6),R(8,5));
+  for(const s of stars){const X=s.x-x,Y=s.y-y,r=Math.hypot(X,Y)||1,p=Math.max(0,1-r/130);
+    if(p>0){if(R()<p*.8){s.heat=.3+p*.35;s.hot=soft()}if(!calm){s.vx+=X/r*p*330+R(25,-25);s.vy+=Y/r*p*330-p*40}}}
+}
+// ---------- 꼭대기를 누르면 나오는 펭귄: 오른쪽 위에서 왼쪽 아래로 배 미끄럼 ----------
+const atTop=(x,y)=>Math.hypot(x-cx,y-(top+dy*.8))<Math.max(32,dy*2);
+// 미끄럼길: 길이 L, 기울기 th, 보통 속도 V
+const slide=()=>{const z=Math.max(.8,Math.min(1.35,W/800)),m=90*z,x0=W+m,y0=H*.1,X=W+2*m,Y=ground*.88-y0,L=Math.hypot(X,Y);return{z,x0,y0,L,V:L/2.6,ux:-X/L,uy:Y/L,th:Math.atan2(Y,X),len:112*z}};
+function penguin(){
+  if(pens.length>=(calm?1:6))return;
+  const G=slide(),b=pens[pens.length-1];let at=0,v=G.V;
+  // 앞 펭귄이 아직 길 위쪽에 있으면, 화면 가운데쯤에서 따라잡을 만큼 빠르게 출발한다
+  if(b){at=Math.min(0,b.s-G.len*1.5);const meet=G.L*.52;
+    if(b.down)v=G.V*1.35;else if(b.s<meet-40)v=Math.max(G.V*1.2,Math.min(G.V*2.4,(meet-G.len-at)/((meet-b.s)/b.v)))}
+  pens.push({s:at,v,h:0,vh:0,a:0,to:0,down:0,cd:0,t:0})}
+function fall(P,v,vh,turn,time){P.v=v;P.vh=vh;P.to=Math.round(P.a/TAU)*TAU+turn;P.down=time;P.cd=.4}
+function movePens(dt){
+  const G=slide();
+  if(calm){pens=pens.filter(P=>{P.t+=dt;P.s=G.L/2;return P.t<2.6});return G}
+  const q=[...pens].sort((a,b)=>b.s-a.s);  // 맨 앞이 0번
+  q.forEach((P,i)=>{
+    const f=q[i-1];P.t+=dt;P.cd-=dt;
+    if(P.down>0){P.v*=Math.exp(-2.6*dt);P.down-=dt;
+      if(P.down<=0){
+        if(f&&f.down>0&&f.s-P.s<G.len*1.6)P.down=.15;       // 앞 친구가 일어날 때까지 기다린다
+        else{P.down=0;P.vh=170;P.to=Math.ceil(P.a/TAU-.1)*TAU}}}
+    else if(P.v<G.V)P.v=Math.min(G.V,P.v+G.V*1.6*dt);
+    P.s+=P.v*dt;P.vh-=900*dt;P.h+=P.vh*dt;if(P.h<0){P.h=0;P.vh=P.vh<-90?-P.vh*.4:0}
+    P.a+=(P.to-P.a)*(1-Math.exp(-7*dt));
+    if(f&&f.s-P.s<G.len){
+      if(P.v>f.v+8&&P.cd<=0){
+        const k=(P.s+f.s)/2+G.len*.1,x=G.x0+G.ux*k,y=G.y0+G.uy*k-10;
+        for(let n=0;n<26;n++)spark(x,y,n/26*TAU,R(230,110),soft(),R(1,.5),R(12,7));
+        dropHat(f,G);dropHat(P,G);
+        fall(f,Math.max(P.v,G.V)*.62,290,Math.PI*3,1.7);fall(P,-G.V*.3,220,-Math.PI,2)}
+      else P.s-=(G.len-(f.s-P.s))*Math.min(1,dt*6)}
+  });
+  pens=pens.filter(P=>P.s<G.L);return G}
+const el=(c,a,b,w,h,q=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(a,b,w,h,q,0,TAU);g.fill()};
+function hatShape(f){  // 산타 모자
+  g.fillStyle='#e23345';g.beginPath();g.moveTo(-52,-26);g.quadraticCurveTo(-36,-58,-6,-46+f*18);g.quadraticCurveTo(-18,-40,-17,-24);g.closePath();g.fill();
+  g.strokeStyle='#ffffff';g.lineCap='round';g.lineWidth=8;g.beginPath();g.moveTo(-53,-25);g.quadraticCurveTo(-36,-36,-16,-24);g.stroke();
+  g.fillStyle='#ffffff';g.beginPath();g.arc(-5,-45+f*18,6,0,TAU);g.fill()}
+function dropHat(P,G){  // 벗겨진 모자는 빙글 돌며 날아가 눈밭에 떨어진다
+  if(P.bare)return;P.bare=true;
+  const q=P.a-G.th,c=Math.cos(q),n=Math.sin(q);
+  hats.push({x:G.x0+G.ux*P.s+(-34*c+34*n)*G.z,y:G.y0+G.uy*P.s-P.h*G.z+(-34*n-34*c)*G.z,vx:G.ux*P.v*.35+R(50,-50),vy:R(-330,-420),a:q,va:R(9,6)*(R()<.5?-1:1),z:G.z,rest:0})}
+function drawHats(dt){
+  g.globalCompositeOperation='source-over';
+  hats=hats.filter(h=>{
+    const floor=ground+4;
+    if(!h.rest){h.vy+=760*dt;h.vx*=Math.exp(-.5*dt);h.x+=h.vx*dt;h.y+=h.vy*dt;h.a+=h.va*dt;h.x=Math.max(30,Math.min(W-30,h.x));
+      if(h.y>=floor&&h.vy>0){h.y=floor;for(let i=0;i<8;i++)spark(h.x+R(20,-20),floor+4,-Math.PI/2+R(1.1,-1.1),R(110,40),soft(),R(.8,.4),R(9,6));
+        if(h.vy>200){h.vy*=-.32;h.va*=.4}else{h.rest=.001;h.to=Math.round(h.a/TAU)*TAU+.12}}}
+    else{h.rest+=dt;h.a+=(h.to-h.a)*(1-Math.exp(-9*dt))}
+    g.save();g.globalAlpha=1;g.translate(h.x,h.y);g.rotate(h.a);g.scale(h.z,h.z);g.translate(32,34);hatShape(h.rest?.3:Math.sin(h.a*2)*.4);g.restore();
+    return !h.taken});
+  g.globalAlpha=1;g.globalCompositeOperation='lighter'}
+// 모자가 다 떨어지면 왼쪽에서 펭귄이 뒤뚱뒤뚱 걸어와 하나씩 주워 머리에 쌓아 쓰고 오른쪽으로 나간다
+function walk(dt,G){
+  if(!walker){if(hats.length&&hats.every(h=>h.rest>.7)&&!pens.some(P=>P.down>0))walker={x:-60*G.z,t:0,bend:0,hat:null,got:0};else return}
+  const w=walker,z=G.z*.95;
+  if(w.hat){w.bend+=dt/.8;if(w.bend>=.5&&!w.hat.taken){w.hat.taken=true;w.got++;for(let i=0;i<7;i++)spark(w.hat.x,ground,-Math.PI/2+R(1.2,-1.2),R(90,30),soft(),R(.7,.4),R(8,5))}
+    if(w.bend>=1){w.hat=null;w.bend=0}}
+  else{w.t+=dt;w.x+=Math.max(85,W/8)*dt;
+    w.hat=hats.filter(h=>h.rest&&!h.taken&&h.x-w.x<46*z&&h.x-w.x>-10).sort((a,b)=>a.x-b.x)[0]||null}
+  const st=w.hat?0:Math.sin(w.t*11),lean=Math.sin(Math.PI*w.bend),up=k=>-3-Math.max(0,k)*7;
+  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.translate(w.x,ground+18);g.scale(-z,z);  // 왼쪽을 보는 그림을 뒤집는다
+  el('#ff9d2e',-9-st*5,up(st),12,5);el('#f08a1c',7+st*5,up(-st),12,5);
+  g.translate(0,-3);g.rotate(st*.09-lean*.95);
+  el('#16283f',21,-9,9,5,.5);el('#22385a',0,-31,23,30);
+  g.save();g.beginPath();g.ellipse(0,-31,23,30,0,0,TAU);g.clip();el('#cfe0ee',-9,-25,20,29);el('#f6fbff',-12,-27,18,27);g.restore();
+  g.save();g.translate(5,-45);g.rotate(-.15+st*.3+lean*1.1);el('#122036',0,17,7.5,19);g.restore();
+  g.translate(0,-68);
+  el('#22385a',0,0,25,24);g.save();g.beginPath();g.ellipse(0,0,25,24,0,0,TAU);g.clip();el('#f6fbff',-12,3,17,13);el('#f6fbff',-9,14,18,12);g.restore();
+  el('#ff9d2e',-25,9,9,5,-.1);el('#d97a12',-24,12,6,2.2,-.1);
+  if(w.got&&w.bend>.5){g.strokeStyle='#0c1626';g.lineWidth=3;g.lineCap='round';g.beginPath();g.arc(-11,3,5,Math.PI*1.1,Math.PI*1.9);g.stroke()}  // 주워서 기쁜 눈
+  else{el('#0c1626',-11,1,4.2,5.2);el('#ffffff',-12.5,-1,1.6,1.8)}
+  el('#ff9fb0',-5,12,5,3.4);
+  g.strokeStyle='#e23345';g.lineCap='round';g.lineWidth=8;g.beginPath();g.moveTo(-17,21);g.quadraticCurveTo(0,30,17,20);g.stroke();
+  g.lineWidth=7;g.beginPath();g.moveTo(15,22);g.quadraticCurveTo(28,24+st*3,33,34-st*5);g.stroke();
+  for(let i=0;i<w.got;i++){g.save();g.translate(34+(i%2?2:0),10-i*13);hatShape(st*.25);g.restore()}
+  g.restore();g.globalCompositeOperation='lighter';
+  if(w.x>W+80*z)walker=null}
+function drawPenguin(P,dt,G){
+  const th=G.th,ow=P.down>0,slip=!calm&&!ow,x=G.x0+G.ux*P.s,y=G.y0+G.uy*P.s-P.h*G.z+(slip?Math.sin(P.t*8.5)*3:0);
+  if(slip&&P.h<4){
+    // 지나간 자리에 눈가루가 남고, 스친 별은 옆으로 밀린다
+    for(let i=0;i<3;i++)spark(x+Math.cos(th)*R(60,20)*G.z+R(8,-8),y-Math.sin(th)*R(60,20)*G.z+24*G.z+R(8,-8),R(TAU),R(60,8),R()<.6?'ice':'white',R(1.5,.6),R(11,6));
+    for(const s of stars){const X=s.x-x,Y=s.y-y,r=Math.hypot(X,Y)||1;if(r<60*G.z){s.heat=.7;s.hot='ice';s.vx+=X/r*2400*dt;s.vy+=Y/r*2400*dt}}}
+  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.translate(x,y);g.rotate(-th+P.a+(slip?Math.sin(P.t*8.5)*.05:0));g.scale(G.z,G.z);
+  const flap=calm?0:Math.sin(P.t*(ow?26:15))*(ow?.4:.16);
+  el('#ff9d2e',50,8,13,5,-.35);el('#f08a1c',50,17,13,5,.1);               // 발
+  el('#16283f',57,-1,9,5,-.5);el('#22385a',10,0,45,25);                   // 꼬리, 몸
+  g.save();g.beginPath();g.ellipse(10,0,45,25,0,0,TAU);g.clip();el('#f6fbff',2,20,47,19);el('#cfe0ee',14,32,48,14);g.restore();
+  g.save();g.translate(4,-3);g.rotate(-.42+flap);el('#122036',19,0,22,8);g.restore();  // 날개
+  el('#22385a',-34,-10,25,24);                                            // 머리
+  g.save();g.beginPath();g.ellipse(-34,-10,25,24,0,0,TAU);g.clip();el('#f6fbff',-46,-7,17,13);el('#f6fbff',-43,4,18,12);g.restore();
+  if(ow){el('#ff9d2e',-59,-4,9,4,.25);el('#ff9d2e',-57,6,8,3.6,-.35);el('#a83a3a',-54,1,4,3.4)}  // 부리 (아야!)
+  else{el('#ff9d2e',-59,-1,9,5,-.1);el('#d97a12',-58,2,6,2.2,-.1)}
+  if(ow){g.strokeStyle='#0c1626';g.lineWidth=3.6;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(-38,-16);g.lineTo(-49,-10);g.lineTo(-38,-5);g.stroke();el('#ff8197',-37,4,6.5,4.4)}  // 찡긋
+  else{el('#0c1626',-45,-9,4.2,5.2);el('#ffffff',-46.5,-11,1.6,1.8);el('#ff9fb0',-39,2,5,3.4)}  // 눈, 볼
+  g.strokeStyle='#e23345';g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(-23,12);g.quadraticCurveTo(-11,2,-13,-17);g.stroke();  // 목도리
+  g.lineWidth=7;g.beginPath();g.moveTo(-13,-17);g.quadraticCurveTo(4,-32+flap*30,22,-27-flap*40);g.stroke();
+  if(!P.bare)hatShape(flap);
+  g.restore();g.globalCompositeOperation='lighter';
+  if(ow){const q=P.a-th,hx=x+(-34*Math.cos(q)+10*Math.sin(q))*G.z,hy=y+(-34*Math.sin(q)-10*Math.cos(q))*G.z;  // 머리 위를 도는 별
+    for(let i=0;i<4;i++){const w=P.t*5+i*TAU/4;put(i%2?'white*':'ice*',hx+Math.cos(w)*34*G.z,hy-34*G.z+Math.sin(w)*9*G.z,12*G.z,.95)}}}
+
+// ---------- 매 프레임 ----------
+function step(dt){
+  t+=dt;const shown=calm?99:(t-born)/.055;
+  wind=Math.sin(t*.3)*16;
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(bg,0,0);
+  g.setTransform(dpr,0,0,dpr,0,0);g.globalCompositeOperation='lighter';
+  const fall=f=>{const v=18+f.z*52;if(!calm){f.y+=v*dt;f.x+=(wind*f.z+Math.sin(t*1.3+f.p)*9)*dt}
+    const c=Math.max(0,Math.min(heap.length-1,Math.round(f.x/colW)));
+    if(f.y>ground+22-heap[c]*8&&f.z>.5||f.y>H){if(heap[c]<4.2)heap[c]+=.05;f.y=-10;f.x=R(W+40,-40)}
+    put(f.z>.7?'white*':'ice*',f.x,f.y,3+f.z*7,.2+f.z*.6)};
+  snow.forEach(f=>f.z<.65&&fall(f));
+
+  const sr=Math.floor(shown),now=sr<half.length?3:sr<rows?5:-1;
+  for(const s of stars){
+    home(s);if(s.row>shown)continue;
+    const X=s.hx,Y=s.hy;
+    if(calm){s.x=X;s.y=Y}else{const k=60,d=Math.exp(-6*dt);s.vx=(s.vx+(X-s.x)*k*dt)*d;s.vy=(s.vy+(Y-s.y)*k*dt)*d;s.x+=s.vx*dt;s.y+=s.vy*dt}
+    s.heat=Math.max(0,s.heat-dt*.8);
+    if(s.trunk){put('wood#',s.x,s.y,dy*.95,.95);continue}
+    const time=calm?0:t;
+    if(s.orn){put((s.heat>0?s.hot:s.orn)+'o',s.x,s.y,dy*(1.12+.14*Math.sin(time*2.4+s.h*99)),1);continue}
+    // 트리 모양 안에 있는 만큼만 보인다
+    const n=Math.floor(s.row),m=s.row-n,see=inside(n,s.q)*(1-m)+inside(n+1,s.q)*m;if(see<.03)continue;
+    const near=Math.max(0,Math.min(half.length-1,Math.round(s.row))),u=Math.asin(Math.max(-1,Math.min(1,s.q/(half[near]+1.3))))/Math.PI;
+    // 트리를 감고 도는 불빛
+    const ph=((u*.9+s.row*.115-time*.1)%1+1)%1,ph2=((-u*.9+s.row*.085+time*.07)%1+1)%1,side=.66+.34*Math.cos(u*Math.PI);
+    let c=s.base,a=side*(.78+.22*Math.sin(time*2+s.h*40)),z=dy*.95;
+    if(ph<.12){c='gold';a=1;z*=1.15}else if(ph2<.08){c=['red','blue','pink'][Math.floor(s.row/5+1)%3];a=.95;z*=1.12}
+    else if(low[near]||Math.abs(s.q)===half[near]){c='ice';a=.85}
+    else if(s.h>.93){c='white';a=1;z*=1.25}
+    if(s.heat>0){c=s.hot;a=1;z*=1+s.heat*.45}
+    put(c+'*',s.x,s.y,z,a*see)}
+  lines.forEach((l,i)=>l.className=i===now||(now===3&&(i===1||i===2))||(now===5&&i===4)?'on':'');
+
+  // 쌓인 눈
+  heap.forEach((h,i)=>{const n=Math.ceil(h)+1;for(let k=0;k<n;k++)put(k===n-1?'white*':'ice*',i*colW+(k%2)*5,ground+24-(h-k)*8,9,k===0?.95:.5-k*.06)});
+  snow.forEach(f=>f.z>=.65&&fall(f));
+
+  parts=parts.filter(p=>{p.life-=dt;const d=Math.exp(-2.3*dt);p.vx*=d;p.vy=p.vy*d+46*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const q=p.life/p.max;
+    const a=q<.4?q*2.5*(Math.sin(p.life*50+p.s*9)>-.2?1:.25):Math.min(1,.12+(p.max-p.life)*3);put(p.c+'*',p.x-p.vx*.035,p.y-p.vy*.035,p.s*.7,a*.4);put(p.c+'*',p.x,p.y,p.s,a);return p.life>0});
+  const G=movePens(dt);pens.forEach(P=>drawPenguin(P,dt,G));drawHats(dt);walk(dt,G);
+}
+let last=0;function loop(n){step(Math.min(.04,(n-last)/1000||.016));last=n;requestAnimationFrame(loop)}
+
+let lx=0,ly=0,down=false;
+cv.addEventListener('pointerdown',e=>{down=true;lx=e.clientX;ly=e.clientY;atTop(lx,ly)?penguin():tap(lx,ly)});
+cv.addEventListener('pointermove',e=>{if(!down||calm||Math.hypot(e.clientX-lx,e.clientY-ly)<9)return;lx=e.clientX;ly=e.clientY;
+  for(let i=0;i<2;i++)spark(lx,ly,R(TAU),R(45,10),soft(),R(.9,.4),R(8,5));
+  for(const s of stars){const X=s.x-lx,Y=s.y-ly,r=Math.hypot(X,Y)||1;if(r<45){s.heat=.4;s.hot=soft();s.vx+=X/r*70;s.vy+=Y/r*70}}});
+for(const x of['pointerup','pointercancel'])addEventListener(x,()=>{down=false});
+cv.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();penguin()}if(e.key===' '||e.key==='Enter'){e.preventDefault();tap(R(W*.85,W*.15),R(ground*.85,80))}});
+$('redraw').onclick=()=>{born=t;stars.forEach(s=>{s.x=s.hx+R(50,-50);s.y=s.hy-90;s.vx=s.vy=0;s.heat=.5;s.hot='white'})};
+addEventListener('resize',size);
+size();if(document.fonts)document.fonts.ready.then(size);
+requestAnimationFrame(loop);
+}
+</script></body></html>
